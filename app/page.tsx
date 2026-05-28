@@ -13,7 +13,7 @@ function generateHistorical(): DataPoint[] {
   // Waypoints: [tickIndex, price] — chart will interpolate between them
   const waypoints: [number, number][] = [
     [0,                  73_310],
-    [Math.floor(totalTicks * 118.15), 73_480],   // spike up
+    [Math.floor(totalTicks * 118.15), 75_480],   // spike up
     [Math.floor(totalTicks * 108.28), 73_180],   // big dip
     [Math.floor(totalTicks * 108.42), 73_620],   // sharp rally
     [Math.floor(totalTicks * 108.55), 73_050],   // deep crash

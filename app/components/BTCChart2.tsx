@@ -191,10 +191,10 @@ const BTCChart = forwardRef<BTCChartHandle, BTCChartProps>(function BTCChart(
     /* generators */
     const areaGen = d3.area<DataPoint>()
       .x((d) => xScale(d.time)).y0(H).y1((d) => yScale(d.price))
-      .curve(d3.curveLinear);
+      .curve(d3.curveMonotoneX);
     const lineGen = d3.line<DataPoint>()
       .x((d) => xScale(d.time)).y((d) => yScale(d.price))
-      .curve(d3.curveLinear);
+      .curve(d3.curveMonotoneX);
 
     /* initial paths */
     const initSlice = bufferRef.current;
