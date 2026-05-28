@@ -1,65 +1,76 @@
-import Image from "next/image";
+"use client";
+ 
+import { useEffect, useRef, useState } from "react";
+import BTCChart2, { DataPoint } from "./components/BTCChart2";
+
+ 
+// ── 5 minutes of historical ticks with big swings ────────────────────────
+function generateHistorical(): DataPoint[] {
+  const pts: DataPoint[] = [];
+  const start = new Date(2026, 4, 28, 16, 40, 0);
+  const totalTicks = Math.floor((5 * 60 * 1000) / 400);
+
+  // Waypoints: [tickIndex, price] — chart will interpolate between them
+  const waypoints: [number, number][] = [
+    [0,                  73_310],
+    [Math.floor(totalTicks * 118.15), 73_480],   // spike up
+    [Math.floor(totalTicks * 108.28), 73_180],   // big dip
+    [Math.floor(totalTicks * 108.42), 73_620],   // sharp rally
+    [Math.floor(totalTicks * 108.55), 73_050],   // deep crash
+    [Math.floor(totalTicks * 108.70), 73_700],   // strong recovery
+    [Math.floor(totalTicks * 108.83), 73_200],   // sell-off
+    [totalTicks - 1,     73_500],              // close near target
+  ];
+
+
+  for (let i = 0; i < totalTicks; i++) {
+    // find surrounding waypoints
+    let lo = waypoints[0], hi = waypoints[waypoints.length - 1];
+    for (let w = 0; w < waypoints.length - 1; w++) {
+      if (i >= waypoints[w][0] && i <= waypoints[w + 1][0]) {
+        lo = waypoints[w]; hi = waypoints[w + 1]; break;
+      }
+    }
+    const t = (i - lo[0]) / Math.max(hi[0] - lo[0], 1);
+    const base = lo[1] + (hi[1] - lo[1]) * t;
+    const noise = (Math.random() - 0.5) * 12;
+    pts.push({ time: new Date(start.getTime() + i * 400), price: +(base + noise).toFixed(2) });
+  }
+  return pts;
+}
+ 
+const HISTORICAL = generateHistorical();
 
 export default function Home() {
+
+  
+   const [ticks, setTicks] = useState<DataPoint[]>(HISTORICAL);
+  const tickIndexRef = useRef(HISTORICAL.length);
+ 
+  // Simulate a live feed appending a new tick every 400 ms
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTicks((prev) => {
+        const last = prev[prev.length - 1];
+        const nextPrice = +(last.price + (Math.random() - 0.5) * 18).toFixed(2);
+        const nextTime  = new Date(last.time.getTime() + 1000);
+        tickIndexRef.current += 1;
+        return [...prev, { time: nextTime, price: nextPrice }];
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+ 
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className="flex flex-col flex-1 items-center justify-center min-h-screen bg-[#0a0a0a] p-8">
+      <BTCChart2  data={ticks}
+        targetPrice={73_425}
+        label="BTC Up or Down 5m"
+        sublabel="May 28 · 4:40–4:45 PM ET"
+        settlesVia="Settles via Chainlink · BTC/USD"
+        halfWindow={45}
+        isLive={true} />
     </div>
   );
 }

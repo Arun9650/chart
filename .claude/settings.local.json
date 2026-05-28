@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:polymarket.com)",
+      "Bash(pnpm add *)",
+      "Bash(npx tsc *)"
+    ]
+  }
+}
